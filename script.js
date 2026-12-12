@@ -190,6 +190,61 @@
     uniqueTargets.forEach((el) => revealObserver.observe(el));
   }
 
+  // --- Cursor glow / mouse animation ---
+  const glow = document.getElementById('cursor-glow');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (glow && canHover && !reduceMotion) {
+    let mx = window.innerWidth / 2;
+    let my = window.innerHeight / 2;
+    let cx = mx;
+    let cy = my;
+    let raf = null;
+
+    const render = () => {
+      cx += (mx - cx) * 0.12;
+      cy += (my - cy) * 0.12;
+      glow.style.transform = `translate(-50%, -50%) translate3d(${cx}px, ${cy}px, 0)`;
+      if (Math.abs(mx - cx) > 0.2 || Math.abs(my - cy) > 0.2) {
+        raf = requestAnimationFrame(render);
+      } else {
+        raf = null;
+      }
+    };
+
+    window.addEventListener('pointermove', (e) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (!glow.classList.contains('is-visible')) glow.classList.add('is-visible');
+      if (!raf) raf = requestAnimationFrame(render);
+    }, { passive: true });
+
+    window.addEventListener('pointerleave', () => {
+      glow.classList.remove('is-visible');
+    });
+    document.addEventListener('mouseleave', () => {
+      glow.classList.remove('is-visible');
+    });
+  }
+
+  // --- Portrait tilt on mouse ---
+  const portraitFrame = document.querySelector('.portrait-frame');
+  if (portraitFrame && canHover && !reduceMotion) {
+    const wrap = portraitFrame.closest('.hero-aside') || portraitFrame;
+    const maxTilt = 6;
+    const onMove = (e) => {
+      const r = portraitFrame.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      portraitFrame.style.transform = `perspective(900px) rotateY(${x * maxTilt}deg) rotateX(${-y * maxTilt}deg) translateY(-2px)`;
+    };
+    const reset = () => {
+      portraitFrame.style.transform = '';
+    };
+    wrap.addEventListener('pointermove', onMove);
+    wrap.addEventListener('pointerleave', reset);
+  }
+
   // --- Contact form ---
   if (form) {
     const fields = {
